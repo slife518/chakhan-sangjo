@@ -1,0 +1,11 @@
+# 도메인 연결 후: HTTPS 인증서를 자동으로 발급하고 갱신합니다.
+__DOMAIN__ {
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8000
+}

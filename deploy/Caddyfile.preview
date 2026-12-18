@@ -1,0 +1,11 @@
+# 도메인 연결 전: 화면만 보여주고, 암호화되지 않은 연락처 접수는 막습니다.
+:80 {
+	@api path /api/*
+	handle @api {
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"error":"아직 준비 중이라 접수할 수 없습니다. 010-4676-8586로 전화해 주세요."}` 403
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8000
+	}
+}

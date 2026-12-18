@@ -1,6 +1,8 @@
 """착한상조 웹 서버: 화면(index.html)을 보여주고 견적 신청을 MySQL에 저장합니다."""
 import os
 import re
+import threading
+import time
 from pathlib import Path
 
 import pymysql
@@ -46,6 +48,24 @@ def connect():
     )
 
 
+# 같은 IP에서 10분 동안 받는 최대 신청 수. 통신사 공유 IP를 고려해 여유를 둡니다.
+RATE_LIMIT, RATE_WINDOW = 10, 600
+_recent = {}
+_recent_lock = threading.Lock()
+
+
+def too_many_requests(ip):
+    now = time.monotonic()
+    with _recent_lock:
+        for key in [k for k, times in _recent.items() if now - times[-1] > RATE_WINDOW]:
+            del _recent[key]
+        times = [t for t in _recent.get(ip, []) if now - t <= RATE_WINDOW]
+        if len(times) >= RATE_LIMIT:
+            return True
+        _recent[ip] = times + [now]
+        return False
+
+
 def error(message, status):
     return jsonify(error=message), status
 
@@ -77,6 +97,8 @@ def create_estimate_request():
         return error("지역, 조문객 수, 현재 상황을 다시 선택해 주세요.", 400)
     if data.get("agreed") is not True:
         return error("개인정보 수집·이용에 동의해 주세요.", 400)
+    if too_many_requests(request.remote_addr):
+        return error("신청이 너무 많습니다. 잠시 후 다시 시도하거나 전화로 문의해 주세요.", 429)
 
     try:
         conn = connect()
@@ -105,4 +127,10 @@ if __name__ == "__main__":
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "8000"))
     print(f"착한상조: http://{host}:{port}", flush=True)
-    serve(app, host=host, port=port)
+    options = {}
+    if os.environ.get("TRUST_PROXY") == "1":
+        # 앞단 Caddy가 알려주는 실제 방문자 IP를 사용합니다. 공개 서버에서만 켭니다.
+        options = dict(trusted_proxy="127.0.0.1", trusted_proxy_count=1,
+                       trusted_proxy_headers={"x-forwarded-for"},
+                       clear_untrusted_proxy_headers=True)
+    serve(app, host=host, port=port, **options)

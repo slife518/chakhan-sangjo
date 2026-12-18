@@ -1,0 +1,7 @@
+[Unit]
+Description=Chakhan Sangjo daily retention cleanup and backup
+After=mysql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/chakhan-maintenance

@@ -46,3 +46,7 @@ SELECT * FROM chakhan_sangjo.estimate_requests ORDER BY id DESC;
 ```sql
 DELETE FROM chakhan_sangjo.estimate_requests WHERE created_at < NOW() - INTERVAL 1 YEAR;
 ```
+
+## 외부에 공개하기
+
+[deploy/README.md](deploy/README.md)를 따라 AWS Lightsail에 올립니다. 공개 서버에서는 위의 삭제 작업이 매일 자동으로 실행됩니다.

@@ -1,0 +1,19 @@
+[Unit]
+Description=Chakhan Sangjo web server
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+User=chakhan
+WorkingDirectory=/opt/chakhan-sangjo
+EnvironmentFile=/etc/chakhan-sangjo.env
+ExecStart=/opt/chakhan-sangjo/.venv/bin/python server.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
